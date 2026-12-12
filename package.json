@@ -1,0 +1,43 @@
+{
+  "name": "jmd",
+  "private": true,
+  "version": "0.1.0",
+  "description": "A lightweight WYSIWYG markdown editor with an MS Paint-style tool panel",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/DjankoSkalidge/jmd.git"
+  },
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "tauri": "tauri",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@codemirror/commands": "^6.11.2",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/language-data": "^6.5.2",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.3",
+    "@lezer/highlight": "^1.2.5",
+    "@milkdown/kit": "^7.25.0",
+    "@tauri-apps/api": "^2",
+    "@tauri-apps/plugin-clipboard-manager": "^2.5.0",
+    "@tauri-apps/plugin-dialog": "^2.9.0",
+    "@tauri-apps/plugin-fs": "^2.8.0",
+    "@tauri-apps/plugin-opener": "^2.7.3",
+    "katex": "^0.19.1",
+    "remark-frontmatter": "^5.0.0",
+    "remark-math": "^6.0.0"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2",
+    "jsdom": "^31.2.0",
+    "typescript": "~6.0.3",
+    "vite": "^8.0.16",
+    "vitest": "^5.1.2"
+  }
+}

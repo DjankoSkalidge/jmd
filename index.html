@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>JMD</title>
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <nav id="menubar" class="menubar" aria-label="Menu"></nav>
+      <div class="doc-name">
+        <span id="file-name">Untitled</span>
+        <span id="dirty" class="dirty" title="Unsaved changes" hidden>•</span>
+      </div>
+      <button id="btn-theme" class="icon-button" title="Theme"></button>
+    </header>
+    <div class="body">
+      <aside id="panel" class="panel" aria-label="Formatting tools"></aside>
+      <main class="workspace">
+        <div id="editor" class="editor"></div>
+      </main>
+    </div>
+    <footer class="statusbar"><span id="stats"></span></footer>
+  </body>
+</html>
