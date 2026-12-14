@@ -158,17 +158,43 @@ function mathAround(state: EditorState): { pos: number; node: Node } | null {
   return null;
 }
 
+/**
+ * A zero-width, non-editable marker after an inline formula that ends its
+ * line. WebKit (Safari, and WebKitGTK on Linux) can't draw or keep the
+ * cursor right after an editable inline element at the end of a line: it
+ * moves it back into the formula. With a non-editable element there,
+ * ProseMirror adds its own fix (an invisible separator), and the cursor
+ * stays after the formula.
+ */
+function lineEndMarkers(state: EditorState): Decoration[] {
+  const markers: Decoration[] = [];
+  state.doc.descendants((node, pos) => {
+    if (!node.isTextblock) return true;
+    if (node.lastChild?.type.name === MATH_INLINE) {
+      const end = pos + node.nodeSize - 1;
+      markers.push(Decoration.widget(end, lineEndMarker, { side: -1, key: "math-line-end", ignoreSelection: true }));
+    }
+    return false;
+  });
+  return markers;
+}
+
+function lineEndMarker(): HTMLElement {
+  const el = document.createElement("span");
+  el.className = "math-line-end";
+  return el;
+}
+
 const editingPlugin = $prose(
   () =>
     new Plugin({
       key: editingKey,
       props: {
         decorations(state) {
+          const decos = lineEndMarkers(state);
           const found = mathAround(state);
-          if (!found) return null;
-          return DecorationSet.create(state.doc, [
-            Decoration.node(found.pos, found.pos + found.node.nodeSize, { class: "editing" }),
-          ]);
+          if (found) decos.push(Decoration.node(found.pos, found.pos + found.node.nodeSize, { class: "editing" }));
+          return decos.length ? DecorationSet.create(state.doc, decos) : null;
         },
       },
     }),
@@ -183,25 +209,26 @@ const isMath = (node: Node | null | undefined) =>
 function arrow(dir: "left" | "right" | "up" | "down"): Command {
   return (state, dispatch, view) => {
     const sel = state.selection;
-    if (!sel.empty) return false;
     const { $from } = sel;
     let target: number | null = null;
 
     // Inside an inline formula: step out at either end. The browser can't,
     // because past the end of the source there's no text to move to when
-    // the formula ends the line.
+    // the formula ends the line. A selection that reaches the end (like the
+    // placeholder of a new formula) steps out too, instead of collapsing.
     const around = mathAround(state);
     if (around) {
-      if (around.node.type.name !== MATH_INLINE) return false;
+      if (around.node.type.name !== MATH_INLINE || !sel.$to.sameParent($from)) return false;
       const start = around.pos + 1;
       const end = start + around.node.content.size;
-      if (dir === "right" && $from.pos === end) target = around.pos + around.node.nodeSize;
-      else if (dir === "left" && $from.pos === start) target = around.pos;
+      if (dir === "right" && sel.to === end) target = around.pos + around.node.nodeSize;
+      else if (dir === "left" && sel.from === start) target = around.pos;
       else return false;
       dispatch?.(state.tr.setSelection(TextSelection.create(state.doc, target)).scrollIntoView());
       return true;
     }
 
+    if (!sel.empty) return false;
     if (dir === "right" && isMath($from.nodeAfter)) target = $from.pos + 1;
     else if (dir === "left" && isMath($from.nodeBefore)) target = $from.pos - 1;
     else if ((dir === "down" || dir === "up") && view?.endOfTextblock(dir)) {
@@ -308,20 +335,49 @@ export function insertMathBlock(ctx: Ctx): Command {
   };
 }
 
+/** Text of a formula inserted with nothing selected; it starts selected, so typing replaces it. */
+export const INLINE_PLACEHOLDER = "x";
+
 export function insertMathInline(ctx: Ctx): Command {
   return (state, dispatch) => {
     const type = mathInlineSchema.type(ctx);
     const { from, to } = state.selection;
-    const text = state.doc.textBetween(from, to, " ");
     if (!state.selection.$from.parent.inlineContent || !state.selection.$from.sameParent(state.selection.$to)) return false;
-    const node = type.create(null, text ? state.schema.text(text) : null);
+    // Never empty: a browser can't show a cursor inside an empty inline element.
+    const text = state.doc.textBetween(from, to, " ");
+    const node = type.create(null, state.schema.text(text || INLINE_PLACEHOLDER));
     const tr = state.tr.replaceSelectionWith(node, false);
-    // Cursor at the end of the formula's source.
-    const end = from + 1 + node.content.size;
-    dispatch?.(tr.setSelection(TextSelection.create(tr.doc, end)).scrollIntoView());
+    const start = from + 1;
+    const end = start + node.content.size;
+    // Selected text becomes the formula, cursor at its end; otherwise the placeholder is selected.
+    const sel = text ? TextSelection.create(tr.doc, end) : TextSelection.create(tr.doc, start, end);
+    dispatch?.(tr.setSelection(sel).scrollIntoView());
     return true;
   };
 }
+
+/**
+ * Remove inline formulas that become empty (e.g. after deleting their last
+ * character). The browser can't put a cursor in an empty inline element, so
+ * an empty formula could not be typed or clicked into.
+ */
+const dropEmptyInline = $prose(
+  () =>
+    new Plugin({
+      appendTransaction(trs, _old, state) {
+        if (!trs.some((tr) => tr.docChanged)) return null;
+        const empty: Array<{ pos: number; size: number }> = [];
+        state.doc.descendants((node, pos) => {
+          if (node.type.name === MATH_INLINE && node.content.size === 0) empty.push({ pos, size: node.nodeSize });
+          return !node.isInline; // inline nodes hold only text
+        });
+        if (!empty.length) return null;
+        const tr = state.tr;
+        for (const { pos, size } of empty.reverse()) tr.delete(pos, pos + size);
+        return tr;
+      },
+    }),
+);
 
 export const math = [
   remarkMathPlugin,
@@ -330,6 +386,7 @@ export const math = [
   mathBlockView,
   mathInlineView,
   editingPlugin,
+  dropEmptyInline,
   arrowKeys,
   inlineRule,
   blockRule,

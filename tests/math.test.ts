@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { TextSelection } from "@milkdown/kit/prose/state";
 import { cursorAt, press, setup, type } from "./helpers";
 
 describe("math", () => {
@@ -134,5 +135,109 @@ describe("inline math at the end of a line", () => {
     const { $from } = view.state.selection;
     expect($from.parent.type.name).toBe("paragraph");
     expect($from.pos).toBe($from.end());
+  });
+});
+
+describe("inline math from the panel and by clicking", () => {
+  const inMath = (ed: Awaited<ReturnType<typeof setup>>["ed"]) => ed.view.state.selection.$from.parent.type.name === "math_inline";
+
+  it("the tool puts the cursor inside a new formula, with a placeholder that typing replaces", async () => {
+    const { ed, tool } = await setup();
+    ed.load("say it\n", null);
+    cursorAt(ed, 5); // after "say "
+    tool("Inline math").click();
+    const { state } = ed.view;
+    expect(inMath(ed)).toBe(true);
+    expect(state.doc.textBetween(state.selection.from, state.selection.to)).toBe("x");
+    expect(document.querySelector("#editor .math-inline")!.classList.contains("editing")).toBe(true);
+    expect(tool("Inline math").classList.contains("active")).toBe(true);
+
+    type(ed, "a+b");
+    expect(inMath(ed)).toBe(true);
+    expect(ed.getMarkdown()).toBe("say $a+b$it\n");
+  });
+
+  it("never leaves an empty formula, which the browser couldn't put a cursor in", async () => {
+    const { ed, tool } = await setup();
+    ed.load("ab\n", null);
+    cursorAt(ed, 2); // between a and b
+    tool("Inline math").click();
+    // Delete the placeholder: the formula goes, the cursor stays where it was.
+    ed.view.dispatch(ed.view.state.tr.deleteSelection());
+    expect(document.querySelector("#editor .math-inline")).toBeNull();
+    expect(ed.view.state.selection.from).toBe(2);
+    type(ed, "-");
+    expect(ed.getMarkdown()).toBe("a-b\n");
+  });
+
+  it("removes an inline formula when its last character is deleted", async () => {
+    const { ed } = await setup();
+    ed.load("a $x$ b\n", null);
+    cursorAt(ed, 5); // after the x, inside the formula
+    ed.view.dispatch(ed.view.state.tr.delete(4, 5));
+    expect(document.querySelector("#editor .math-inline")).toBeNull();
+    expect(ed.getMarkdown()).toBe("a  b\n");
+  });
+
+  it("clicking the rendered formula puts the cursor at the end of its source", async () => {
+    const { ed } = await setup();
+    ed.load("a $xy$ b\n", null);
+    const preview = document.querySelector<HTMLElement>("#editor .math-inline .math-preview")!;
+    preview.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true }));
+    expect(inMath(ed)).toBe(true);
+    expect(ed.view.state.selection.from).toBe(6); // "a", " ", open, x, y → after y
+    expect(document.querySelector("#editor .math-inline")!.classList.contains("editing")).toBe(true);
+    type(ed, "z");
+    expect(ed.getMarkdown()).toBe("a $xyz$ b\n");
+  });
+
+  it("undo after inserting from the tool removes the formula in one step", async () => {
+    const { ed, tool } = await setup();
+    ed.load("hi\n", null);
+    cursorAt(ed, 3);
+    tool("Inline math").click();
+    tool("Undo").click();
+    expect(ed.getMarkdown()).toBe("hi\n");
+  });
+
+  it("→ right after inserting leaves the formula, to its right", async () => {
+    const { ed, tool } = await setup();
+    ed.load("say it\n", null);
+    cursorAt(ed, 5);
+    tool("Inline math").click(); // placeholder selected
+    expect(press(ed, "ArrowRight")).toBe(true);
+    const { selection } = ed.view.state;
+    expect(selection.empty).toBe(true);
+    expect(selection.$from.parent.type.name).toBe("paragraph");
+    type(ed, " ");
+    expect(ed.getMarkdown()).toBe("say $x$ it\n");
+  });
+
+  it("← with the placeholder selected leaves the formula, to its left", async () => {
+    const { ed, tool } = await setup();
+    ed.load("say it\n", null);
+    cursorAt(ed, 5);
+    tool("Inline math").click();
+    expect(press(ed, "ArrowLeft")).toBe(true);
+    expect(ed.view.state.selection.from).toBe(5);
+    expect(ed.view.state.selection.$from.parent.type.name).toBe("paragraph");
+  });
+
+  it("→ with a selection that stops short of the end moves within the formula as usual", async () => {
+    const { ed } = await setup();
+    ed.load("a $xyz$\n", null);
+    const { state } = ed.view;
+    ed.view.dispatch(state.tr.setSelection(TextSelection.create(state.doc, 4, 5))); // "x"
+    expect(press(ed, "ArrowRight")).toBe(false);
+  });
+
+  it("marks a formula that ends a line, so WebKit can keep the cursor after it", async () => {
+    const { ed } = await setup();
+    ed.load("end $x$\n\n$y$ middle\n", null);
+    const [first, second] = document.querySelectorAll("#editor p");
+    // ProseMirror adds its separator after the (non-editable) marker.
+    expect(first.querySelector(".math-inline + .math-line-end.ProseMirror-widget + img.ProseMirror-separator")).toBeTruthy();
+    expect(second.querySelector(".math-line-end")).toBeNull();
+    expect(ed.getMarkdown()).toBe("end $x$\n\n$y$ middle\n");
   });
 });

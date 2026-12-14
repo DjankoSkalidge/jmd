@@ -485,6 +485,8 @@ button {
 }
 .math-empty { color: var(--muted); font-size: 0.9em; font-style: italic; }
 .katex-error { color: #e5534b !important; }
+/* Marker after a formula that ends a line, so WebKit keeps the cursor after it (see math.ts). */
+.math-line-end { display: inline-block; width: 0; }
 
 /* ---------- YAML front matter ---------- */
 .ProseMirror pre.frontmatter {
