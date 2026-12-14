@@ -10,7 +10,7 @@ import { redoCommand, undoCommand } from "@milkdown/kit/plugin/history";
 import { redoDepth, undoDepth } from "@milkdown/kit/prose/history";
 import { isUrl, resolve } from "./paths";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { message } from "@tauri-apps/plugin-dialog";
+import { choiceDialog } from "./form-dialog";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -21,8 +21,7 @@ const panel = createPanel($("panel"), ed, { pickImage: () => files.pickImage() }
 function run(action: () => Promise<unknown>) {
   action().catch((err) => {
     console.error(err);
-    if (isTauri) message(String(err), { title: "Something went wrong", kind: "error" });
-    else alert(`Something went wrong:\n${err}`);
+    choiceDialog("Something went wrong", String(err), [{ value: "ok", label: "OK", primary: true }]);
   });
 }
 
