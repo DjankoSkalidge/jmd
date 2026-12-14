@@ -338,6 +338,28 @@ export function insertMathBlock(ctx: Ctx): Command {
 /** Text of a formula inserted with nothing selected; it starts selected, so typing replaces it. */
 export const INLINE_PLACEHOLDER = "x";
 
+/**
+ * The Paragraph-group tool, like Code block: turn the current line into a
+ * math block (its text becomes the LaTeX), or a math block back into text.
+ */
+export function toggleMathBlock(ctx: Ctx): Command {
+  return (state, dispatch, view) => {
+    const mathType: NodeType = mathBlockSchema.type(ctx);
+    const paragraph = state.schema.nodes.paragraph;
+    const { $from, $to } = state.selection;
+    const inMath = $from.parent.type === mathType;
+    if ($from.parent.isTextblock && $from.sameParent($to)) {
+      const target = inMath ? paragraph : mathType;
+      const pos = $from.before();
+      if ($from.node(-1).canReplaceWith($from.index(-1), $from.index(-1) + 1, target)) {
+        dispatch?.(state.tr.setBlockType(pos, pos + $from.parent.nodeSize, target).scrollIntoView());
+        return true;
+      }
+    }
+    return inMath ? false : insertMathBlock(ctx)(state, dispatch, view);
+  };
+}
+
 export function insertMathInline(ctx: Ctx): Command {
   return (state, dispatch) => {
     const type = mathInlineSchema.type(ctx);

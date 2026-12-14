@@ -241,3 +241,49 @@ describe("inline math from the panel and by clicking", () => {
     expect(ed.getMarkdown()).toBe("end $x$\n\n$y$ middle\n");
   });
 });
+
+describe("math block tool (Paragraph group)", () => {
+  it("math tools sit next to their code counterparts: block in Paragraph, inline in Text", async () => {
+    const { panel } = await setup();
+    const labels = (title: string) => {
+      const group = [...panel.querySelectorAll("section")].find((g) => g.querySelector("h2")!.textContent === title)!;
+      return [...group.querySelectorAll("button")].map((b) => b.getAttribute("aria-label")!);
+    };
+    const after = (title: string, first: string, second: string) =>
+      expect(labels(title).findIndex((l) => l.startsWith(second))).toBe(labels(title).findIndex((l) => l.startsWith(first)) + 1);
+    after("Paragraph", "Code block", "Math block");
+    after("Text", "Inline code", "Inline math");
+    expect(labels("Insert").some((l) => l.includes("math"))).toBe(false);
+  });
+
+  it("turns the current line into a math block and back, like Code block", async () => {
+    const { ed, tool } = await setup();
+    ed.load("before\n\nE = mc^2\n\nafter\n", null);
+    cursorAt(ed, 12); // in "E = mc^2"
+    tool("Math block").click();
+    expect(ed.getMarkdown()).toBe("before\n\n$$\nE = mc^2\n$$\n\nafter\n");
+    expect(tool("Math block").classList.contains("active")).toBe(true);
+
+    tool("Math block").click();
+    expect(ed.getMarkdown()).toBe("before\n\nE = mc^2\n\nafter\n");
+    expect(tool("Math block").classList.contains("active")).toBe(false);
+  });
+
+  it("drops formatting and inline formulas that a math block can't hold", async () => {
+    const { ed, tool } = await setup();
+    ed.load("**big** x\n", null);
+    cursorAt(ed, 2);
+    tool("Math block").click();
+    expect(ed.getMarkdown()).toBe("$$\nbig x\n$$\n");
+  });
+
+  it("turns a multi-line math block back into one line of text", async () => {
+    const { ed, tool } = await setup();
+    ed.load("$$\na\nb\n$$\n", null);
+    cursorAt(ed, 2);
+    tool("Math block").click();
+    expect(ed.view.state.doc.firstChild!.type.name).toBe("paragraph");
+    expect(ed.view.state.doc.firstChild!.textContent).toBe("a b");
+  });
+});
+

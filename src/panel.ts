@@ -35,7 +35,7 @@ import {
 } from "@milkdown/kit/prose/tables";
 import { redoDepth, undoDepth } from "@milkdown/kit/prose/history";
 import { Selection, type Command, type EditorState } from "@milkdown/kit/prose/state";
-import { MATH_BLOCK, MATH_INLINE, insertMathBlock, insertMathInline } from "./math";
+import { MATH_BLOCK, MATH_INLINE, insertMathInline, toggleMathBlock } from "./math";
 import type { DocEditor } from "./editor";
 import { icons } from "./icons";
 import { formDialog } from "./form-dialog";
@@ -105,6 +105,7 @@ export function createPanel(root: HTMLElement, ed: DocEditor, hooks: PanelHooks)
         { id: "italic", label: "Italic (Ctrl+I)", icon: "I", textIcon: true, iconClass: "i-italic", run: () => ed.run(toggleEmphasisCommand), active: (f) => f.emphasis },
         { id: "strike", label: "Strikethrough (Ctrl+Alt+X)", icon: "S", textIcon: true, iconClass: "i-strike", run: () => ed.run(toggleStrikethroughCommand), active: (f) => f.strikethrough },
         { id: "code", label: "Inline code (Ctrl+E)", icon: "&lt;/&gt;", textIcon: true, iconClass: "i-code", run: () => ed.run(toggleInlineCodeCommand), active: (f) => f.inlineCode },
+        { id: "math-inline", label: "Inline math ($…$)", icon: icons.mathInline, run: prose(insertMathInline(ed.ctx)), active: (_f, st) => st.selection.$from.parent.type.name === MATH_INLINE },
         { id: "link", label: "Link (Ctrl+K)", icon: icons.link, run: () => editLink(), active: (f) => f.link !== null },
       ],
     },
@@ -118,6 +119,7 @@ export function createPanel(root: HTMLElement, ed: DocEditor, hooks: PanelHooks)
         heading(4),
         { id: "quote", label: "Quote (Ctrl+Shift+B)", icon: icons.quote, run: () => ed.run(toggleBlockquoteCommand), active: (f) => f.blockquote },
         { id: "codeblock", label: "Code block (Ctrl+Alt+C)", icon: icons.codeBlock, run: () => (getGfmFormat(ed.ctx).block === "code_block" ? ed.run(turnIntoTextCommand) : ed.run(createCodeBlockCommand)), active: (f) => f.block === "code_block" },
+        { id: "math", label: "Math block ($$ + Enter)", icon: icons.mathBlock, run: prose(toggleMathBlock(ed.ctx)), active: (f) => f.block === MATH_BLOCK },
       ],
     },
     {
@@ -136,9 +138,7 @@ export function createPanel(root: HTMLElement, ed: DocEditor, hooks: PanelHooks)
         { id: "image", label: "Image", icon: icons.image, run: () => insertImage() },
         { id: "table", label: "Table", icon: icons.table, run: () => insertTable(), enabled: (_f, t) => !t },
         { id: "hr", label: "Horizontal line", icon: icons.hr, run: () => ed.run(insertHrCommand) },
-        { id: "math", label: "Math block ($$ + Enter)", icon: icons.mathBlock, run: prose(insertMathBlock(ed.ctx)), active: (f) => f.block === MATH_BLOCK },
         { id: "punct", label: "Punctuation marks (‽ ⸮ ⁂ …)", icon: "‽", textIcon: true, run: () => togglePunctuation(), enabled: (f) => !inCodeOrMath(f) },
-        { id: "math-inline", label: "Inline math ($…$)", icon: icons.mathInline, run: prose(insertMathInline(ed.ctx)), active: (_f, st) => st.selection.$from.parent.type.name === MATH_INLINE },
       ],
     },
     {
