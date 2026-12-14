@@ -110,6 +110,8 @@ onThemeChange((mode) => {
 // --- shortcuts that Milkdown doesn't already handle ---
 window.addEventListener("keydown", (e) => {
   if (!e.ctrlKey || e.altKey) return;
+  // A dialog is asking something: answer it first.
+  if (document.querySelector("dialog[open]")) return;
   const key = e.key.toLowerCase();
   const plain: Record<string, () => Promise<unknown>> = {
     n: () => files.newFile(),

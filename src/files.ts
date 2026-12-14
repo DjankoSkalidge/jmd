@@ -1,7 +1,7 @@
 // Opening, saving and the "unsaved changes" guard.
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { message, open, save } from "@tauri-apps/plugin-dialog";
+import { open, save } from "@tauri-apps/plugin-dialog";
 import { readTextFile, writeTextFile } from "@tauri-apps/plugin-fs";
 import { isTauri, type DocEditor } from "./editor";
 import { basename, dirname, isAbsolute, isUrl, relative, resolve } from "./paths";
@@ -10,6 +10,7 @@ import { printPage } from "./print";
 import { FRONTMATTER } from "./frontmatter";
 import type { Node as ProseNode } from "@milkdown/kit/prose/model";
 import { pickTemplate } from "./template-picker";
+import { choiceDialog } from "./form-dialog";
 import { templates } from "./templates";
 
 const MD_FILTER = [{ name: "Markdown", extensions: ["md", "markdown", "mdown", "txt"] }];
@@ -43,18 +44,27 @@ export class Files {
   }
 
   /** Ask what to do with unsaved changes. Resolves true if it's OK to continue. */
-  async confirmDiscard(): Promise<boolean> {
-    if (!this.ed.dirty) return true;
-    const question = `Save changes to “${this.name}” before closing it?`;
-    if (!isTauri) return window.confirm(`${question}\n\nOK discards the changes.`);
-    const answer = await message(question, {
-      title: "Unsaved changes",
-      kind: "warning",
-      buttons: { yes: "Save", no: "Don't Save", cancel: "Cancel" },
-    });
-    if (answer === "Save" || answer === "Yes") return this.save();
-    if (answer === "Don't Save" || answer === "No") return true;
-    return false;
+  confirmDiscard(): Promise<boolean> {
+    if (!this.ed.dirty) return Promise.resolve(true);
+    // A second close request while the question is up gets the same answer.
+    this.asking ??= this.askDiscard().finally(() => (this.asking = null));
+    return this.asking;
+  }
+
+  private asking: Promise<boolean> | null = null;
+
+  private async askDiscard(): Promise<boolean> {
+    const answer = await choiceDialog(
+      `Save changes to “${this.name}”?`,
+      "Your changes will be lost if you don't save them.",
+      [
+        { value: "discard", label: "Don't Save", aside: true },
+        { value: "cancel", label: "Cancel" },
+        { value: "save", label: "Save", primary: true },
+      ],
+    );
+    if (answer === "save") return this.save();
+    return answer === "discard";
   }
 
   async newFile() {

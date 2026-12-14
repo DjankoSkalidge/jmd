@@ -81,3 +81,65 @@ export function formDialog(
     first?.select();
   });
 }
+
+export interface Choice<T extends string> {
+  value: T;
+  label: string;
+  primary?: boolean;
+  /** Sits apart on the left, for the choice that loses work. */
+  aside?: boolean;
+}
+
+/**
+ * An in-app question with a row of buttons. Resolves with the picked value,
+ * or null when dismissed (Escape).
+ */
+export function choiceDialog<T extends string>(title: string, text: string, choices: Choice<T>[]): Promise<T | null> {
+  const dialog = document.createElement("dialog");
+  dialog.className = "form-dialog choice-dialog";
+  dialog.setAttribute("role", "alertdialog");
+  const h = document.createElement("h3");
+  h.textContent = title;
+  const p = document.createElement("p");
+  p.textContent = text;
+  const actions = document.createElement("div");
+  actions.className = "form-actions";
+  dialog.append(h, p, actions);
+
+  return new Promise((done) => {
+    // Answer as soon as a button or Escape is pressed: some engines send
+    // "close" a moment later, and a shortcut in between would see a stale question.
+    const answer = (value: T | null) => {
+      done(value);
+      dialog.close();
+    };
+    let focus: HTMLButtonElement | null = null;
+    for (const c of choices) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.textContent = c.label;
+      if (c.primary) btn.className = "primary";
+      if (c.aside) btn.classList.add("aside");
+      btn.addEventListener("click", () => answer(c.value));
+      actions.append(btn);
+      if (c.primary) focus = btn;
+    }
+    // Keep Tab cycling through the buttons; the browser would let it out.
+    dialog.addEventListener("keydown", (e) => {
+      if (e.key !== "Tab") return;
+      const buttons = [...actions.querySelectorAll("button")];
+      const at = buttons.indexOf(document.activeElement as HTMLButtonElement);
+      const next = (at + (e.shiftKey ? -1 : 1) + buttons.length) % buttons.length;
+      buttons[next].focus();
+      e.preventDefault();
+    });
+    dialog.addEventListener("cancel", () => done(null));
+    dialog.addEventListener("close", () => {
+      dialog.remove();
+      done(null); // no-op if already answered
+    });
+    document.body.append(dialog);
+    dialog.showModal();
+    focus?.focus();
+  });
+}

@@ -297,6 +297,11 @@ button {
 }
 .form-dialog button.primary { background: var(--accent); border-color: var(--accent); color: white; }
 .form-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+.choice-dialog { width: min(400px, 90vw); }
+.choice-dialog h3 { overflow-wrap: anywhere; }
+.choice-dialog p { margin: 0; font-size: 14px; line-height: 1.45; }
+.form-dialog button.aside { margin-right: auto; }
+.form-dialog button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* ---------- code blocks (CodeMirror inside the document) ---------- */
 :root {
