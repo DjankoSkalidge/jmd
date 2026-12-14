@@ -15,7 +15,7 @@ import { convertFileSrc } from "@tauri-apps/api/core";
 import { fromFileUrl, isAbsolute, isUrl, resolve } from "./paths";
 
 export { isTauri } from "./env";
-import { isTauri } from "./env";
+import { IMAGE_SCHEME, isTauri } from "./env";
 import { codeBlocks, configureCodeBlocks } from "./code-blocks";
 import { math } from "./math";
 import { frontmatter } from "./frontmatter";
@@ -166,6 +166,6 @@ export class DocEditor {
       if (!this.baseDir) return src;
       path = resolve(this.baseDir, path);
     }
-    return convertFileSrc(path);
+    return convertFileSrc(path, IMAGE_SCHEME);
   }
 }

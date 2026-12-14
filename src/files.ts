@@ -75,9 +75,13 @@ export class Files {
   async open(path?: string) {
     if (!(await this.confirmDiscard())) return;
     if (!path) {
+      // The dialog gives the app access to the file it returns.
       const picked = await open({ multiple: false, directory: false, filters: MD_FILTER });
       if (typeof picked !== "string") return;
       path = picked;
+    } else if (isTauri) {
+      // A path from a link or the command line: ask for access (markdown files only).
+      await invoke("allow_linked_file", { path });
     }
     const text = await readTextFile(path);
     this.path = path;

@@ -66,7 +66,7 @@ describe("images", () => {
   it("shows a relative image from the document's folder but keeps the markdown path", () => {
     ed.load("![a cat](pics/cat%20photo.png)\n", "/home/me/notes");
     const img = document.querySelector<HTMLImageElement>("#editor img:not(.ProseMirror-separator)")!;
-    expect(img.getAttribute("src")).toBe("asset://localhost/home/me/notes/pics/cat%20photo.png");
+    expect(img.getAttribute("src")).toBe("jmdimage://localhost/home/me/notes/pics/cat%20photo.png");
     expect(ed.getMarkdown()).toBe("![a cat](pics/cat%20photo.png)\n");
   });
 
