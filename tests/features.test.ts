@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Clipboard } from "../src/clipboard";
 import { createMenuBar } from "../src/menu";
-import { fenceName } from "../src/code-blocks";
+import { fenceName, languages } from "../src/code-blocks";
+import { pageBody } from "../src/export";
 import { cursorAt, setup } from "./helpers";
 
 describe("code blocks", () => {
@@ -30,6 +31,33 @@ describe("code blocks", () => {
     });
     ed.view.dispatch(ed.view.state.tr.setNodeAttribute(pos, "language", "TypeScript"));
     expect(ed.getMarkdown()).toBe("```typescript\nx\n```\n");
+  });
+
+  it("gives every language a one-word fence name that finds the language again", () => {
+    for (const desc of languages) {
+      const name = fenceName(desc.name);
+      expect(name, desc.name).toMatch(/^[a-z0-9_-]+$/);
+      // The code block looks languages up by alias (lower case).
+      expect(desc.alias, desc.name).toContain(name);
+    }
+  });
+
+  it("writes languages whose names have spaces as one word, and exports them", async () => {
+    const { ed } = await setup();
+    ed.load("```\nselect 1\n```\n", null);
+    ed.view.dispatch(ed.view.state.tr.setNodeAttribute(0, "language", "MS SQL"));
+    expect(ed.getMarkdown()).toBe("```ms-sql\nselect 1\n```\n");
+    const { schema, doc } = ed.view.state;
+    expect(pageBody(schema, doc.content)).toContain('<code class="language-ms-sql">');
+  });
+
+  it("upgrades a fence name with a space, from files saved by older versions, on the first edit", async () => {
+    const { ed } = await setup();
+    ed.load("```web&#x20;idl\nx\n```\n", null);
+    expect(ed.dirty).toBe(false); // opening alone doesn't change the file
+    ed.view.dispatch(ed.view.state.tr.insertText("y", 1));
+    expect(ed.getMarkdown()).toBe("```web-idl\nyx\n```\n");
+    expect(fenceName("js")).toBe("js"); // one-word aliases stay as written
   });
 });
 

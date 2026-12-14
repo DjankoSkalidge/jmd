@@ -116,8 +116,12 @@ export class DocEditor {
     return !this.savedDoc || !this.view.state.doc.eq(this.savedDoc);
   }
 
-  markSaved() {
-    this.savedDoc = this.view.state.doc;
+  /**
+   * Record `doc` as what is on disk. Pass the document that was actually
+   * written: edits made while the write was in flight must stay unsaved.
+   */
+  markSaved(doc: Node = this.view.state.doc) {
+    this.savedDoc = doc;
     this.emit(this.view);
   }
 

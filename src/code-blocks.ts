@@ -4,11 +4,38 @@ import { codeBlockComponent, codeBlockConfig } from "@milkdown/kit/component/cod
 import type { Ctx } from "@milkdown/kit/ctx";
 import { $prose } from "@milkdown/kit/utils";
 import { Plugin, type Transaction } from "@milkdown/kit/prose/state";
-import { languages } from "@codemirror/language-data";
-import { bracketMatching, indentOnInput, syntaxHighlighting } from "@codemirror/language";
+import { languages as allLanguages } from "@codemirror/language-data";
+import { LanguageDescription, bracketMatching, indentOnInput, syntaxHighlighting } from "@codemirror/language";
 import { defaultKeymap, indentWithTab } from "@codemirror/commands";
 import { keymap } from "@codemirror/view";
 import { classHighlighter } from "@lezer/highlight";
+
+/** A name that works as a fence info string and as a CSS class: one word, no spaces. */
+const FENCE_TOKEN = /^[a-z0-9_-]+$/;
+
+const slug = (name: string) =>
+  name
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+
+/**
+ * The languages, each with at least one one-word alias. A few ("MS SQL",
+ * "Web IDL", …) only have aliases with spaces, which a fence can't hold:
+ * they get a hyphenated one ("ms-sql"), so the code block finds them again
+ * when the file is loaded.
+ */
+export const languages: LanguageDescription[] = allLanguages.map((desc) =>
+  desc.alias.some((a) => FENCE_TOKEN.test(a))
+    ? desc
+    : LanguageDescription.of({
+        name: desc.name,
+        alias: [...desc.alias, slug(desc.name)],
+        extensions: desc.extensions,
+        filename: desc.filename,
+        load: () => desc.load(),
+      }),
+);
 
 const icon = (body: string) =>
   `<svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
@@ -40,11 +67,16 @@ export function configureCodeBlocks(ctx: Ctx) {
  * names ("JavaScript", "C++"); files usually say "javascript", "cpp".
  */
 export function fenceName(language: string): string {
-  const desc = languages.find((l) => l.name === language);
+  // By display name, or by an alias that can't be a fence name ("ms sql",
+  // from a file saved before these languages had one-word aliases).
+  // One-word aliases such as "js" are left as the user wrote them.
+  const lower = language.toLowerCase();
+  const desc =
+    languages.find((l) => l.name === language) ??
+    (FENCE_TOKEN.test(language) ? undefined : languages.find((l) => l.alias.includes(lower)));
   if (!desc) return language;
-  const plain = /^[a-z0-9_-]+$/;
-  const lower = desc.name.toLowerCase();
-  return plain.test(lower) ? lower : (desc.alias.find((a) => plain.test(a)) ?? lower);
+  const name = desc.name.toLowerCase();
+  return FENCE_TOKEN.test(name) ? name : (desc.alias.find((a) => FENCE_TOKEN.test(a)) ?? slug(name));
 }
 
 const normalizeLanguages = $prose(

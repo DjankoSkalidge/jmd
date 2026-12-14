@@ -93,10 +93,12 @@ export class Files {
       if (!path) return false;
       if (!/\.[a-z0-9]+$/i.test(basename(path))) path += ".md";
     }
+    // Take the document now: the user may keep typing while the file is written.
+    const doc = this.ed.view.state.doc;
     await writeTextFile(path, this.ed.getMarkdown());
     this.path = path;
     this.ed.baseDir = dirname(path);
-    this.ed.markSaved();
+    this.ed.markSaved(doc);
     return true;
   }
 

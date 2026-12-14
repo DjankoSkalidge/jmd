@@ -88,8 +88,10 @@ export function pageBody(schema: Schema, content: Fragment, imagePath?: (src: st
   });
 
   // Code blocks: the usual `language-…` class, for highlighters and styling.
+  // A class can't contain spaces (classList.add would throw), so join words with "-".
   div.querySelectorAll<HTMLElement>("pre[data-language]").forEach((pre) => {
-    pre.querySelector("code")?.classList.add(`language-${pre.dataset.language}`);
+    const language = (pre.dataset.language ?? "").trim().replace(/\s+/g, "-");
+    if (language) pre.querySelector("code")?.classList.add(`language-${language}`);
   });
 
   // Tables: header row in <thead>.
