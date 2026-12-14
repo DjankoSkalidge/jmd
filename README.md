@@ -16,6 +16,10 @@ tools sit in an MS Paint-style panel on the side. Files are saved as plain
   cursor is in a table.
 - **Math:** `$…$` inline and `$$…$$` block formulas, rendered with KaTeX. Click
   a formula (or arrow into it) to edit its LaTeX with a live preview.
+- **Punctuation marks:** the ‽ tool opens a picker with rare marks
+  (interrobang ‽, irony mark ⸮, asterism ⁂, manicule ☞, …) and everyday ones
+  that are hard to type (— – … § † « »). Hover a mark to see what it's for.
+  They're saved as plain Unicode.
 - **Code blocks** with syntax highlighting for ~140 languages, a language picker
   and a copy button.
 - **Templates:** File → New from Template: *Project idea* and *Agent skill
@@ -187,6 +191,7 @@ The installers end up in `src-tauri\target\release\bundle\nsis\` and
 | `src/files.ts` | new/open/save, unsaved-changes prompt, command-line file |
 | `src/menu.ts`, `src/clipboard.ts` | File/Edit menus and clipboard actions |
 | `src/math.ts` | math nodes, KaTeX rendering, typing shortcuts |
+| `src/punctuation.ts` | punctuation marks and their picker |
 | `src/code-blocks.ts` | CodeMirror code blocks and language names |
 | `src/frontmatter.ts` | YAML front matter block |
 | `src/templates/`, `src/template-picker.ts` | built-in templates and the picker |

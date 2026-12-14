@@ -39,6 +39,7 @@ import { MATH_BLOCK, MATH_INLINE, insertMathBlock, insertMathInline } from "./ma
 import type { DocEditor } from "./editor";
 import { icons } from "./icons";
 import { formDialog } from "./form-dialog";
+import { openPunctuationPicker } from "./punctuation";
 
 type Format = ReturnType<typeof getGfmFormat>;
 
@@ -86,6 +87,8 @@ export function createPanel(root: HTMLElement, ed: DocEditor, hooks: PanelHooks)
   });
 
   const inList = (f: Format) => f.list !== null;
+  const inCodeOrMath = (f: Format) =>
+    f.block === "code_block" || f.block === MATH_BLOCK || ed.view.state.selection.$from.parent.type.name === MATH_INLINE;
 
   const groups: Group[] = [
     {
@@ -134,6 +137,7 @@ export function createPanel(root: HTMLElement, ed: DocEditor, hooks: PanelHooks)
         { id: "table", label: "Table", icon: icons.table, run: () => insertTable(), enabled: (_f, t) => !t },
         { id: "hr", label: "Horizontal line", icon: icons.hr, run: () => ed.run(insertHrCommand) },
         { id: "math", label: "Math block ($$ + Enter)", icon: icons.mathBlock, run: prose(insertMathBlock(ed.ctx)), active: (f) => f.block === MATH_BLOCK },
+        { id: "punct", label: "Punctuation marks (‽ ⸮ ⁂ …)", icon: "‽", textIcon: true, run: () => togglePunctuation(), enabled: (f) => !inCodeOrMath(f) },
         { id: "math-inline", label: "Inline math ($…$)", icon: icons.mathInline, run: prose(insertMathInline(ed.ctx)), active: (_f, st) => st.selection.$from.parent.type.name === MATH_INLINE },
       ],
     },
@@ -149,6 +153,22 @@ export function createPanel(root: HTMLElement, ed: DocEditor, hooks: PanelHooks)
       ],
     },
   ];
+
+  let picker: { close: () => void } | null = null;
+  function togglePunctuation() {
+    if (picker) return picker.close();
+    picker = openPunctuationPicker(
+      buttons.get("punct")!.el,
+      (char) => {
+        const { state, dispatch } = ed.view;
+        dispatch(state.tr.insertText(char).scrollIntoView());
+      },
+      () => {
+        picker = null;
+        ed.focus();
+      },
+    );
+  }
 
   function insertTable() {
     // Milkdown's command leaves the cursor before the new table; move it

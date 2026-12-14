@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Clipboard } from "../src/clipboard";
 import { createMenuBar } from "../src/menu";
 import { fenceName } from "../src/code-blocks";
-import { setup } from "./helpers";
+import { cursorAt, setup } from "./helpers";
 
 describe("code blocks", () => {
   it("round-trips fenced code with a language", async () => {
@@ -127,5 +127,37 @@ describe("theme", () => {
     expect(localStorage.getItem("jmd.theme")).toBe("dark");
     cycleTheme();
     expect(seen).toEqual(["system", "light", "dark", "system"]);
+  });
+});
+
+describe("punctuation picker", () => {
+  const cell = (name: string) => document.querySelector<HTMLButtonElement>(`.punct-popover button[aria-label^="${name}"]`);
+
+  it("inserts a mark at the cursor and saves it as plain Unicode", async () => {
+    const { ed, tool } = await setup();
+    ed.load("Really\n", null);
+    cursorAt(ed, 7);
+    tool("Punctuation marks").click();
+    expect(document.querySelector(".punct-popover")).toBeTruthy();
+    cell("Interrobang (")!.click();
+    expect(document.querySelector(".punct-popover")).toBeNull();
+    expect(ed.getMarkdown()).toBe("Really‽\n");
+  });
+
+  it("closes on Escape and toggles from the tool", async () => {
+    const { tool } = await setup();
+    tool("Punctuation marks").click();
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    expect(document.querySelector(".punct-popover")).toBeNull();
+    tool("Punctuation marks").click();
+    tool("Punctuation marks").click();
+    expect(document.querySelector(".punct-popover")).toBeNull();
+  });
+
+  it("is disabled inside a code block", async () => {
+    const { ed, tool } = await setup();
+    ed.load("```\nx\n```\n", null);
+    cursorAt(ed, 1);
+    expect(tool("Punctuation marks").disabled).toBe(true);
   });
 });
