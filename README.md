@@ -27,6 +27,11 @@ tools sit in an MS Paint-style panel on the side. Files are saved as plain
 - **YAML front matter** (`---` block at the top of a file) is kept and editable.
 - **File and Edit menus**, including Paste as Plain Text and Copy as
   Markdown / HTML / Plain Text.
+- **Export as HTML:** File → Export as HTML… writes a standalone page with a
+  clean style (light and dark), rendered math (fonts embedded, works offline),
+  task checkboxes and tables. The page title comes from the front matter
+  `title:`, the first `# heading`, or the file name. Relative image paths are adjusted to the
+  export's folder; the images themselves are not copied.
 - **Light and dark theme:** follows the system, or pick one in the top bar.
 - Images with relative paths are shown from the document's folder.
 - Asks before discarding unsaved changes. Word and character count.
@@ -190,6 +195,7 @@ The installers end up in `src-tauri\target\release\bundle\nsis\` and
 | `src/panel.ts`, `src/icons.ts` | the tool panel |
 | `src/files.ts` | new/open/save, unsaved-changes prompt, command-line file |
 | `src/menu.ts`, `src/clipboard.ts` | File/Edit menus and clipboard actions |
+| `src/export.ts`, `src/katex-embed.ts` | HTML for Copy as HTML and Export as HTML |
 | `src/math.ts` | math nodes, KaTeX rendering, typing shortcuts |
 | `src/punctuation.ts` | punctuation marks and their picker |
 | `src/code-blocks.ts` | CodeMirror code blocks and language names |

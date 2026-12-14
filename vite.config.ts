@@ -7,7 +7,8 @@ const host = process.env.TAURI_DEV_HOST;
 export default defineConfig(() => ({
   // The app is loaded from disk, so one large bundle is fine.
   build: { chunkSizeWarningLimit: 2000 },
-  test: { environment: "jsdom", include: ["tests/**/*.test.ts"], setupFiles: ["tests/setup.ts"] },
+  // css.include: the HTML export embeds KaTeX's stylesheet, so tests need its real text.
+  test: { environment: "jsdom", include: ["tests/**/*.test.ts"], setupFiles: ["tests/setup.ts"], css: { include: [/katex\.min\.css/] } },
 
   // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`
   //

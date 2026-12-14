@@ -62,6 +62,7 @@ createMenuBar($("menubar"), [
       "separator",
       { label: "Save", shortcut: "Ctrl+S", action: () => run(() => files.save()) },
       { label: "Save As…", shortcut: "Ctrl+Shift+S", action: () => run(() => files.save(true)) },
+      { label: "Export as HTML…", action: () => run(() => files.exportHtml()) },
       "separator",
       { label: "Quit", shortcut: "Ctrl+Q", action: () => run(() => quit()) },
     ],

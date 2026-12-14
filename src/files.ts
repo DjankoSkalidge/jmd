@@ -4,12 +4,31 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { message, open, save } from "@tauri-apps/plugin-dialog";
 import { readTextFile, writeTextFile } from "@tauri-apps/plugin-fs";
 import { isTauri, type DocEditor } from "./editor";
-import { basename, dirname, relative } from "./paths";
+import { basename, dirname, relative, resolve } from "./paths";
+import { hasMath, toHtmlDocument } from "./export";
+import { FRONTMATTER } from "./frontmatter";
+import type { Node as ProseNode } from "@milkdown/kit/prose/model";
 import { pickTemplate } from "./template-picker";
 import { templates } from "./templates";
 
 const MD_FILTER = [{ name: "Markdown", extensions: ["md", "markdown", "mdown", "txt"] }];
+const HTML_FILTER = [{ name: "HTML page", extensions: ["html", "htm"] }];
 const IMAGE_FILTER = [{ name: "Images", extensions: ["png", "jpg", "jpeg", "gif", "webp", "svg", "bmp", "avif"] }];
+
+/** The front matter `title:`, or else the first level-1 heading. */
+export function documentTitle(doc: ProseNode): string | null {
+  let fromFrontmatter: string | null = null;
+  let fromHeading: string | null = null;
+  doc.forEach((node) => {
+    if (node.type.name === FRONTMATTER) {
+      const m = node.textContent.match(/^title:[ \t]*(.+?)[ \t]*$/m);
+      if (m) fromFrontmatter = m[1].replace(/^(["'])(.*)\1$/, "$2").trim() || null;
+    } else if (!fromHeading && node.type.name === "heading" && node.attrs.level === 1) {
+      fromHeading = node.textContent.trim() || null;
+    }
+  });
+  return fromFrontmatter ?? fromHeading;
+}
 
 export class Files {
   path: string | null = null;
@@ -78,6 +97,40 @@ export class Files {
     this.ed.baseDir = dirname(path);
     this.ed.markSaved();
     return true;
+  }
+
+  /** Save the document as a standalone HTML page. Resolves true when written. */
+  async exportHtml(): Promise<boolean> {
+    const stem = (this.path ? basename(this.path) : (this.suggestedName ?? "Untitled.md")).replace(/\.[^.]+$/, "");
+    const defaultPath = this.path ? resolve(dirname(this.path), `${stem}.html`) : `${stem}.html`;
+    let path = await save({ filters: HTML_FILTER, defaultPath });
+    if (!path) return false;
+    if (!/\.html?$/i.test(path)) path += ".html";
+    await writeTextFile(path, await this.htmlFor(path));
+    return true;
+  }
+
+  /** The page written by exportHtml, for a file at `exportPath`. */
+  async htmlFor(exportPath: string): Promise<string> {
+    const { doc, schema } = this.ed.view.state;
+    const baseDir = this.ed.baseDir;
+    const exportDir = dirname(exportPath);
+    return toHtmlDocument(schema, doc.content, {
+      title: documentTitle(doc) ?? basename(exportPath).replace(/\.html?$/i, ""),
+      mathCss: hasMath(doc.content) ? (await import("./katex-embed")).katexCss : undefined,
+      // Relative image paths point from the document's folder; make them work from the export's.
+      imagePath: baseDir
+        ? (src) => {
+            let decoded = src;
+            try {
+              decoded = decodeURI(src);
+            } catch {
+              /* keep as-is */
+            }
+            return encodeURI(relative(exportDir, resolve(baseDir, decoded)));
+          }
+        : undefined,
+    });
   }
 
   /** Pick an image file; returns a path relative to the document when possible. */

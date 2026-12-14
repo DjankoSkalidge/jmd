@@ -1,9 +1,9 @@
 // Edit-menu clipboard actions: cut, copy, paste, and "copy as".
-import { DOMSerializer, Fragment, Slice } from "@milkdown/kit/prose/model";
+import type { Slice } from "@milkdown/kit/prose/model";
 import { readText, writeText } from "@tauri-apps/plugin-clipboard-manager";
 import type { DocEditor } from "./editor";
 import { isTauri } from "./env";
-import { MATH_BLOCK, MATH_INLINE, renderMath } from "./math";
+import { toHtml } from "./export";
 
 async function write(text: string) {
   if (isTauri) await writeText(text);
@@ -66,29 +66,7 @@ export class Clipboard {
   }
 
   async copyAsHtml() {
-    await write(this.toHtml(this.slice().content));
-  }
-
-  toHtml(content: Fragment): string {
-    const serializer = DOMSerializer.fromSchema(this.ed.view.state.schema);
-    const div = document.createElement("div");
-    div.append(serializer.serializeFragment(content));
-    // Images: use the path from the markdown, not the app-internal URL.
-    div.querySelectorAll<HTMLImageElement>("img[data-src]").forEach((img) => {
-      img.setAttribute("src", img.dataset.src!);
-      img.removeAttribute("data-src");
-    });
-    // Math: rendered KaTeX instead of the LaTeX source.
-    div.querySelectorAll<HTMLElement>(`[data-type="${MATH_BLOCK}"], [data-type="${MATH_INLINE}"]`).forEach((el) => {
-      const wrap = document.createElement(el.dataset.type === MATH_BLOCK ? "div" : "span");
-      wrap.innerHTML = renderMath(el.textContent ?? "", el.dataset.type === MATH_BLOCK);
-      el.replaceWith(...wrap.childNodes);
-    });
-    // Drop empty attributes that the editor adds (title="", …).
-    div.querySelectorAll("*").forEach((el) => {
-      for (const attr of [...el.attributes]) if (attr.value === "" && attr.name !== "alt") el.removeAttribute(attr.name);
-    });
-    return div.innerHTML;
+    await write(toHtml(this.ed.view.state.schema, this.slice().content));
   }
 
   selectAll() {
