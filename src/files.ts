@@ -4,8 +4,9 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { message, open, save } from "@tauri-apps/plugin-dialog";
 import { readTextFile, writeTextFile } from "@tauri-apps/plugin-fs";
 import { isTauri, type DocEditor } from "./editor";
-import { basename, dirname, relative, resolve } from "./paths";
-import { hasMath, toHtmlDocument } from "./export";
+import { basename, dirname, isAbsolute, isUrl, relative, resolve } from "./paths";
+import { hasMath, pageBody, pageCss, toHtmlDocument } from "./export";
+import { printPage } from "./print";
 import { FRONTMATTER } from "./frontmatter";
 import type { Node as ProseNode } from "@milkdown/kit/prose/model";
 import { pickTemplate } from "./template-picker";
@@ -110,6 +111,17 @@ export class Files {
     return true;
   }
 
+  /** Print the document as a clean page; the print dialog can save it as PDF. */
+  async print() {
+    const { doc, schema } = this.ed.view.state;
+    const mathCss = hasMath(doc.content) ? (await import("./katex-embed")).katexCss : "";
+    printPage({
+      html: pageBody(schema, doc.content, (src) => this.ed.imageUrl(src)),
+      css: `${pageCss(":host")}\n${mathCss}`,
+      title: documentTitle(doc) ?? this.name.replace(/\.[^.]+$/, ""),
+    });
+  }
+
   /** The page written by exportHtml, for a file at `exportPath`. */
   async htmlFor(exportPath: string): Promise<string> {
     const { doc, schema } = this.ed.view.state;
@@ -121,6 +133,7 @@ export class Files {
       // Relative image paths point from the document's folder; make them work from the export's.
       imagePath: baseDir
         ? (src) => {
+            if (isUrl(src) || src.startsWith("data:") || isAbsolute(src)) return src;
             let decoded = src;
             try {
               decoded = decodeURI(src);

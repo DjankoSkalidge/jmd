@@ -3,7 +3,6 @@
 import { DOMSerializer, type Fragment, type Schema } from "@milkdown/kit/prose/model";
 import { MATH_BLOCK, MATH_INLINE, renderMath } from "./math";
 import { FRONTMATTER } from "./frontmatter";
-import { isAbsolute, isUrl } from "./paths";
 
 /** Editor content as clean HTML: rendered math, original image paths, no editor-only attributes. */
 export function toHtml(schema: Schema, content: Fragment): string {
@@ -34,7 +33,7 @@ function serialize(schema: Schema, content: Fragment): HTMLElement {
 export interface ExportOptions {
   /** Page title, shown in the browser tab. */
   title: string;
-  /** Rewrite a relative image path for the exported file's location. */
+  /** Rewrite each image path (from the markdown) for where the page will be shown. */
   imagePath?: (src: string) => string;
   /** KaTeX CSS to embed; only needed when the document has math. */
   mathCss?: string;
@@ -52,6 +51,28 @@ export function hasMath(content: Fragment): boolean {
 
 /** A complete, self-contained HTML page for the document. */
 export function toHtmlDocument(schema: Schema, content: Fragment, opts: ExportOptions): string {
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="generator" content="JMD">
+<title>${escapeHtml(opts.title)}</title>
+<style>
+${pageCss("body")}${opts.mathCss ? `\n${opts.mathCss}` : ""}
+</style>
+</head>
+<body>
+<main>
+${pageBody(schema, content, opts.imagePath)}
+</main>
+</body>
+</html>
+`;
+}
+
+/** The page's content (what goes in <main>), shared by HTML export and Print. */
+export function pageBody(schema: Schema, content: Fragment, imagePath?: (src: string) => string): string {
   const div = serialize(schema, content);
 
   div.querySelectorAll(`pre[data-type="${FRONTMATTER}"]`).forEach((el) => el.remove());
@@ -80,10 +101,10 @@ export function toHtmlDocument(schema: Schema, content: Fragment, opts: ExportOp
     table.prepend(thead);
   });
 
-  if (opts.imagePath) {
+  if (imagePath) {
     div.querySelectorAll("img").forEach((img) => {
       const src = img.getAttribute("src");
-      if (src && !isUrl(src) && !src.startsWith("data:") && !isAbsolute(src)) img.setAttribute("src", opts.imagePath!(src));
+      if (src) img.setAttribute("src", imagePath(src));
     });
   }
 
@@ -97,35 +118,25 @@ export function toHtmlDocument(schema: Schema, content: Fragment, opts: ExportOp
   // The editor's trailing empty paragraph.
   while (div.lastElementChild?.matches("p:empty")) div.lastElementChild.remove();
 
-  return `<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="generator" content="JMD">
-<title>${escapeHtml(opts.title)}</title>
-<style>
-${PAGE_CSS}${opts.mathCss ? `\n${opts.mathCss}` : ""}
-</style>
-</head>
-<body>
-<main>
-${div.innerHTML}
-</main>
-</body>
-</html>
-`;
+  return div.innerHTML;
 }
 
 function escapeHtml(text: string): string {
   return text.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 }
 
-const PAGE_CSS = `:root { color-scheme: light dark; --fg: #1f2328; --bg: #fff; --muted: #6a737d; --border: #d9dce0; --code-bg: #f3f4f5; --accent: #2f6feb; }
-@media (prefers-color-scheme: dark) { :root { --fg: #d8dadd; --bg: #1e1f22; --muted: #8b9097; --border: #3a3d42; --code-bg: #2b2d31; --accent: #6ea2ff; } }
-body { margin: 0; color: var(--fg); background: var(--bg); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Ubuntu, Cantarell, sans-serif; }
+/**
+ * The page style. `scope` is the element that carries the colours and font:
+ * `body` in an exported page, `:host` for the shadow root used by Print.
+ * Dark colours apply on screen only; paper is always light.
+ */
+export function pageCss(scope: "body" | ":host"): string {
+  return `${scope} { color-scheme: light; --fg: #1f2328; --bg: #fff; --muted: #6a737d; --border: #d9dce0; --code-bg: #f3f4f5; --accent: #2f6feb; }
+@media screen and (prefers-color-scheme: dark) { ${scope} { color-scheme: dark; --fg: #d8dadd; --bg: #1e1f22; --muted: #8b9097; --border: #3a3d42; --code-bg: #2b2d31; --accent: #6ea2ff; } }
+${scope} { display: block; margin: 0; color: var(--fg); background: var(--bg); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Ubuntu, Cantarell, sans-serif; }
 main { max-width: 46em; margin: 0 auto; padding: 2.5em 1.5em 4em; }
 h1, h2, h3, h4, h5, h6 { line-height: 1.25; margin: 1.4em 0 0.5em; }
+main > :first-child { margin-top: 0; }
 h1 { font-size: 2em; } h2 { font-size: 1.5em; } h1, h2 { padding-bottom: 0.2em; border-bottom: 1px solid var(--border); }
 a { color: var(--accent); }
 img { max-width: 100%; }
@@ -141,4 +152,12 @@ th p, td p { margin: 0; }
 li.task { list-style: none; }
 li.task input { margin: 0 0.4em 0 -1.4em; }
 .katex-display { overflow-x: auto; overflow-y: hidden; }
-@media print { main { max-width: none; padding: 0; } a { color: inherit; } }`;
+@media print {
+  ${scope} { font-size: 11pt; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  main { max-width: none; padding: 0; }
+  a { color: inherit; }
+  pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+  pre, blockquote, tr, img, .katex-display { break-inside: avoid; }
+  h1, h2, h3, h4, h5, h6 { break-after: avoid; }
+}`;
+}

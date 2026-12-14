@@ -572,3 +572,14 @@ button {
 }
 .punct-cell:hover, .punct-cell:focus { background: var(--tool-hover); outline: none; }
 .punct-cell:focus-visible { border-color: var(--tool-active-edge); }
+
+/* ---------- printing (see print.ts) ---------- */
+#print-root { display: none; }
+@page { margin: 2cm; }
+@media print {
+  /* color-scheme: the page margins would take the dark theme's canvas colour. */
+  html.printing:root { color-scheme: light; } /* beats :root[data-theme="dark"] */
+  html.printing, html.printing body { height: auto; overflow: visible; display: block; background: #fff; }
+  html.printing body > :not(#print-root) { display: none !important; }
+  html.printing #print-root { display: block; }
+}

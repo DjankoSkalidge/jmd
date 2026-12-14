@@ -63,6 +63,7 @@ createMenuBar($("menubar"), [
       { label: "Save", shortcut: "Ctrl+S", action: () => run(() => files.save()) },
       { label: "Save As…", shortcut: "Ctrl+Shift+S", action: () => run(() => files.save(true)) },
       { label: "Export as HTML…", action: () => run(() => files.exportHtml()) },
+      { label: "Print…", shortcut: "Ctrl+P", action: () => run(() => files.print()) },
       "separator",
       { label: "Quit", shortcut: "Ctrl+Q", action: () => run(() => quit()) },
     ],
@@ -115,6 +116,7 @@ window.addEventListener("keydown", (e) => {
     o: () => files.open(),
     s: () => files.save(),
     k: () => panel.editLink(),
+    p: () => files.print(),
     q: () => quit(),
   };
   const shifted: Record<string, () => Promise<unknown>> = {

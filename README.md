@@ -32,6 +32,9 @@ tools sit in an MS Paint-style panel on the side. Files are saved as plain
   task checkboxes and tables. The page title comes from the front matter
   `title:`, the first `# heading`, or the file name. Relative image paths are adjusted to the
   export's folder; the images themselves are not copied.
+- **Print and PDF:** File → Print… (Ctrl+P) prints the same clean page as the
+  HTML export, always in light colours. To make a PDF, choose "Print to File"
+  (Linux) or "Microsoft Print to PDF" (Windows) in the print dialog.
 - **Light and dark theme:** follows the system, or pick one in the top bar.
 - Images with relative paths are shown from the document's folder.
 - Asks before discarding unsaved changes. Word and character count.
@@ -103,6 +106,7 @@ jmd notes.md
 | Ctrl+N / Ctrl+Shift+N | New / New from template |
 | Ctrl+O | Open |
 | Ctrl+S / Ctrl+Shift+S | Save / Save As |
+| Ctrl+P | Print (or save as PDF) |
 | Ctrl+Q | Quit |
 | Ctrl+Z / Ctrl+Shift+Z | Undo / Redo |
 | Ctrl+Shift+V | Paste as plain text |
@@ -195,7 +199,8 @@ The installers end up in `src-tauri\target\release\bundle\nsis\` and
 | `src/panel.ts`, `src/icons.ts` | the tool panel |
 | `src/files.ts` | new/open/save, unsaved-changes prompt, command-line file |
 | `src/menu.ts`, `src/clipboard.ts` | File/Edit menus and clipboard actions |
-| `src/export.ts`, `src/katex-embed.ts` | HTML for Copy as HTML and Export as HTML |
+| `src/export.ts`, `src/katex-embed.ts` | HTML for Copy as HTML, Export as HTML and Print |
+| `src/print.ts` | File → Print: prints the clean page instead of the editor |
 | `src/math.ts` | math nodes, KaTeX rendering, typing shortcuts |
 | `src/punctuation.ts` | punctuation marks and their picker |
 | `src/code-blocks.ts` | CodeMirror code blocks and language names |

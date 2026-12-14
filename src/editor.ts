@@ -149,7 +149,8 @@ export class DocEditor {
     this.view.focus();
   }
 
-  private imageUrl(src: string): string {
+  /** URL the webview can show for an image path from the markdown. */
+  imageUrl(src: string): string {
     if (!src || isUrl(src) || !isTauri) return src;
     let path = src.startsWith("file://") ? fromFileUrl(src) : src;
     try {
