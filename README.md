@@ -57,6 +57,10 @@ internet connection).
 
 **Uninstall:** Settings → Apps → Installed apps → JMD → Uninstall.
 
+## Contributing
+
+Build something and open a pull request. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## License
 
 [MIT](LICENSE)
