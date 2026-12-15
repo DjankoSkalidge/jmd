@@ -82,6 +82,7 @@ The installers end up in `src-tauri\target\release\bundle\nsis\` and
 | `src/frontmatter.ts` | YAML front matter block |
 | `src/templates/`, `src/template-picker.ts` | built-in templates and the picker |
 | `src/theme.ts` | light/dark/system theme |
+| `src/fonts.ts`, `src/fonts.css` | the bundled document fonts and the Fonts menu |
 | `src/paths.ts` | Linux and Windows path helpers |
 | `src-tauri/` | Rust app shell, window config, permissions (`capabilities/default.json`) |
 | `tests/` | Vitest tests (run in jsdom) |

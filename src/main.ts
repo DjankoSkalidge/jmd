@@ -11,6 +11,7 @@ import { redoDepth, undoDepth } from "@milkdown/kit/prose/history";
 import { isUrl, resolve } from "./paths";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { choiceDialog } from "./form-dialog";
+import { FONTS, currentFont, setFont } from "./fonts";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -84,6 +85,18 @@ createMenuBar($("menubar"), [
       "separator",
       { label: "Select All", shortcut: "Ctrl+A", action: () => clip.selectAll() },
     ],
+  },
+  {
+    label: "Fonts",
+    items: FONTS.map((font) => ({
+      label: font.name,
+      labelFont: font.family ?? undefined,
+      action: () => {
+        setFont(font.id);
+        ed.focus();
+      },
+      checked: () => currentFont().id === font.id,
+    })),
   },
 ]);
 

@@ -72,10 +72,16 @@ File → New from Template offers *Project idea* and *Agent skill (SKILL.md)*.
   make a PDF, choose "Print to File" (Linux) or "Microsoft Print to PDF"
   (Windows) in the print dialog.
 
-## Theme
+## Theme and font
 
 JMD follows your system's light or dark theme. The button in the top right
 switches between System, Light and Dark.
+
+The Fonts menu picks the font for the document: System (your desktop's
+font), Literata (serif), Inter (sans), or the monospace fonts JetBrains Mono,
+IBM Plex Mono and VT323 (a retro terminal font). With a monospace font, code
+uses it too. The font is a setting of the app, not of the file: the markdown
+is unchanged, and HTML export and printing keep their own clean style.
 
 The status bar shows the word and character count.
 

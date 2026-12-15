@@ -17,8 +17,12 @@
   --code-bg: #f3f4f5;
   --accent: #2f6feb;
   --select: #b4d2ff;
+  /* Fonts: fonts.ts overrides --doc-font and --code-font. */
+  --ui-font: system-ui, -apple-system, "Segoe UI", Ubuntu, Cantarell, sans-serif;
+  --doc-font: var(--ui-font);
+  --code-font: ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace;
   color-scheme: light;
-  font-family: system-ui, -apple-system, "Segoe UI", Ubuntu, Cantarell, sans-serif;
+  font-family: var(--ui-font);
   font-size: 14px;
   color: var(--fg);
   background: var(--bg);
@@ -108,6 +112,8 @@ button {
 .menu-item:hover:not(:disabled), .menu-item:focus:not(:disabled) { background: var(--tool-active); }
 .menu-item:disabled { opacity: 0.4; cursor: default; }
 .menu-item kbd { font: inherit; font-size: 12px; color: var(--muted); }
+.menu-item[aria-checked] { padding-left: 26px; position: relative; }
+.menu-item[aria-checked="true"]::before { content: "✓"; position: absolute; left: 9px; }
 .menu-separator { height: 1px; margin: 4px 6px; background: var(--border); }
 
 .doc-name {
@@ -185,6 +191,7 @@ button {
 .editor .ProseMirror {
   outline: none;
   min-height: 60vh;
+  font-family: var(--doc-font);
   font-size: 16px;
   line-height: 1.65;
   caret-color: var(--accent);
@@ -215,7 +222,7 @@ button {
   border-left: 4px solid var(--border);
 }
 .ProseMirror code {
-  font-family: ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace;
+  font-family: var(--code-font);
   font-size: 0.88em;
   background: var(--code-bg);
   padding: 0.15em 0.35em;
@@ -422,7 +429,7 @@ button {
 .milkdown-code-block .cm-editor { background: transparent; }
 .milkdown-code-block .cm-editor.cm-focused { outline: none; }
 .milkdown-code-block .cm-scroller {
-  font-family: ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace;
+  font-family: var(--code-font);
   font-size: 14px;
   line-height: 1.5;
 }
@@ -460,7 +467,7 @@ button {
   display: none;
   margin: 0 0 8px;
   padding: 10px 14px;
-  font-family: ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace;
+  font-family: var(--code-font);
   font-size: 14px;
   background: var(--code-bg);
   border-radius: 6px;
@@ -474,7 +481,7 @@ button {
 .math-inline { position: relative; }
 .math-inline .math-source {
   display: none;
-  font-family: ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace;
+  font-family: var(--code-font);
   font-size: 0.88em;
   background: var(--code-bg);
   padding: 0.1em 0.2em;
@@ -506,7 +513,7 @@ button {
   position: relative;
   margin: 0 0 1.5em;
   padding: 22px 14px 10px;
-  font-family: ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace;
+  font-family: var(--code-font);
   font-size: 13px;
   line-height: 1.5;
   color: var(--muted);

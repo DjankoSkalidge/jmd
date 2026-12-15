@@ -7,6 +7,10 @@ export type MenuItem =
       shortcut?: string;
       action: () => void;
       enabled?: () => boolean;
+      /** Makes it a checkable item; shown with a check mark when true. */
+      checked?: () => boolean;
+      /** CSS font-family for the label, e.g. to show a font in itself. */
+      labelFont?: string;
     };
 
 export interface Menu {
@@ -37,6 +41,7 @@ export function createMenuBar(root: HTMLElement, menus: Menu[]) {
     panel.querySelectorAll<HTMLButtonElement>(".menu-item").forEach((el) => {
       const item = itemsByEl.get(el)!;
       el.disabled = item.enabled ? !item.enabled() : false;
+      if (item.checked) el.setAttribute("aria-checked", String(item.checked()));
     });
     panel.hidden = false;
   }
@@ -69,6 +74,8 @@ export function createMenuBar(root: HTMLElement, menus: Menu[]) {
       el.innerHTML = `<span></span><kbd></kbd>`;
       el.firstElementChild!.textContent = item.label;
       el.lastElementChild!.textContent = item.shortcut ?? "";
+      if (item.checked) el.setAttribute("role", "menuitemradio");
+      if (item.labelFont) (el.firstElementChild as HTMLElement).style.fontFamily = item.labelFont;
       el.addEventListener("click", () => {
         close();
         item.action();
