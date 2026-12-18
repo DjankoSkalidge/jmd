@@ -17,6 +17,8 @@ function serialize(schema: Schema, content: Fragment): HTMLElement {
     img.setAttribute("src", img.dataset.src!);
     img.removeAttribute("data-src");
   });
+  // HTML snippets with images: the snippet itself, without the editor's wrapper.
+  div.querySelectorAll<HTMLElement>("span.html-preview").forEach((el) => el.replaceWith(...el.childNodes));
   // Math: rendered KaTeX instead of the LaTeX source.
   div.querySelectorAll<HTMLElement>(`[data-type="${MATH_BLOCK}"], [data-type="${MATH_INLINE}"]`).forEach((el) => {
     const wrap = document.createElement(el.dataset.type === MATH_BLOCK ? "div" : "span");

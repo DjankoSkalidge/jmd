@@ -1,6 +1,6 @@
 import { Editor, rootCtx, editorViewCtx, remarkStringifyOptionsCtx } from "@milkdown/kit/core";
 import type { Ctx } from "@milkdown/kit/ctx";
-import { commonmark, imageSchema } from "@milkdown/kit/preset/commonmark";
+import { commonmark, htmlSchema, imageSchema } from "@milkdown/kit/preset/commonmark";
 import { gfm, taskCheckboxPlugin } from "@milkdown/kit/preset/gfm";
 import { history } from "@milkdown/kit/plugin/history";
 import { clipboard } from "@milkdown/kit/plugin/clipboard";
@@ -19,6 +19,7 @@ import { IMAGE_SCHEME, isTauri } from "./env";
 import { codeBlocks, configureCodeBlocks } from "./code-blocks";
 import { math } from "./math";
 import { frontmatter } from "./frontmatter";
+import { renderHtmlSnippet } from "./html-snippets";
 
 /**
  * The editor plus the bits of document state the app cares about:
@@ -60,6 +61,26 @@ export class DocEditor {
       };
     });
 
+    // Raw HTML with images in it: show the images, not the source text.
+    // The source stays in `data-value` (and in the markdown) unchanged.
+    const html = htmlSchema.extendSchema((prev) => (ctx) => {
+      const base = prev(ctx);
+      return {
+        ...base,
+        toDOM: (node) => {
+          const preview = renderHtmlSnippet(node.attrs.value, resolveImage);
+          if (!preview) return base.toDOM!(node);
+          const span = document.createElement("span");
+          span.dataset.type = "html";
+          span.dataset.value = node.attrs.value;
+          span.className = "html-preview";
+          span.title = node.attrs.value;
+          span.append(preview);
+          return span;
+        },
+      };
+    });
+
     const notify = $prose(
       () =>
         new Plugin({
@@ -76,6 +97,7 @@ export class DocEditor {
       })
       .use(commonmark)
       .use(image)
+      .use(html)
       .use(gfm)
       .use(taskCheckboxPlugin)
       .use(history)
