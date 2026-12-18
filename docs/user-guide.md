@@ -12,6 +12,9 @@ file → Open With → JMD), or from a terminal:
 jmd notes.md
 ```
 
+If the file doesn't exist yet, JMD starts with an empty page under that name,
+and the first save creates it.
+
 Ctrl+click a link to a `.md` file to open it in JMD. Web links open in your
 browser.
 

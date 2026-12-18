@@ -170,11 +170,18 @@ export class Files {
     return encodeURI(rel);
   }
 
-  /** Open the file given on the command line (e.g. `jmd notes.md`), if any. */
+  /**
+   * Open the file given on the command line (e.g. `jmd notes.md`), if any.
+   * A file that doesn't exist yet starts empty; the first save creates it.
+   */
   async openInitial() {
     if (!isTauri) return;
-    const path = await invoke<string | null>("initial_file");
-    if (path) await this.open(path);
+    const file = await invoke<{ path: string; exists: boolean } | null>("initial_file");
+    if (!file) return;
+    if (file.exists) return this.open(file.path);
+    this.path = file.path;
+    this.suggestedName = null;
+    this.ed.load("", dirname(file.path));
   }
 
   /** Ask before the window closes with unsaved changes. */

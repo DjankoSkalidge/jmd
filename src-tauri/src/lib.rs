@@ -93,24 +93,40 @@ fn allow_file<R: Runtime>(app: &AppHandle<R>, path: &Path) -> tauri::Result<()> 
     Ok(())
 }
 
+/// The file named on the command line, as the frontend gets it.
+#[derive(serde::Serialize, Debug, PartialEq)]
+struct InitialFile {
+    path: String,
+    /// False for a new file (`jmd ideas.md`): the first save creates it.
+    exists: bool,
+}
+
+/// Where `arg` points, relative to `cwd`, and whether the file is there.
+/// An existing file of any kind may be opened; a new one must be a
+/// markdown file in a folder that exists. Folders and the rest give `None`.
+fn resolve_initial(arg: &str, cwd: &Path) -> Option<(PathBuf, bool)> {
+    let path = cwd.join(arg);
+    if let Ok(real) = std::fs::canonicalize(&path) {
+        return real.is_file().then_some((real, true));
+    }
+    let parent = std::fs::canonicalize(path.parent()?).ok()?;
+    if !parent.is_dir() || !is_markdown(&path) {
+        return None;
+    }
+    Some((parent.join(path.file_name()?), false))
+}
+
 /// The markdown file passed on the command line (`jmd notes.md`), as an
 /// absolute path, if there is one. The frontend may then read and write it.
 #[tauri::command]
-fn initial_file<R: Runtime>(app: AppHandle<R>) -> Option<String> {
+fn initial_file<R: Runtime>(app: AppHandle<R>) -> Option<InitialFile> {
     let arg = std::env::args().skip(1).find(|a| !a.starts_with('-'))?;
-    let path = PathBuf::from(arg);
-    let path = std::fs::canonicalize(&path).unwrap_or(path);
-    if !path.is_file() {
-        return None;
-    }
+    let (path, exists) = resolve_initial(&arg, &std::env::current_dir().ok()?)?;
     allow_file(&app, &path).ok()?;
     // On Windows, canonicalize gives `\\?\C:\…`; the webview wants `C:\…`.
     let text = path.to_string_lossy().into_owned();
-    Some(
-        text.strip_prefix(r"\\?\")
-            .map(str::to_owned)
-            .unwrap_or(text),
-    )
+    let path = text.strip_prefix(r"\\?\").map(str::to_owned).unwrap_or(text);
+    Some(InitialFile { path, exists })
 }
 
 /// Let the frontend read and write a markdown file that a Ctrl+clicked link
@@ -173,6 +189,25 @@ mod tests {
         assert_eq!(image_mime(Path::new("/a/Cat.JPG")), Some("image/jpeg"));
         assert_eq!(image_mime(Path::new("/a/id_rsa")), None);
         assert_eq!(image_mime(Path::new("/a/notes.md")), None);
+    }
+
+    #[test]
+    fn resolves_the_command_line_file() {
+        let dir = std::fs::canonicalize(temp_dir("initial")).unwrap();
+        std::fs::write(dir.join("notes.md"), "# hi").unwrap();
+        std::fs::write(dir.join("notes.txt"), "hi").unwrap();
+
+        assert_eq!(resolve_initial("notes.md", &dir), Some((dir.join("notes.md"), true)));
+        assert_eq!(resolve_initial("notes.txt", &dir), Some((dir.join("notes.txt"), true)));
+        let absolute = dir.join("notes.md");
+        assert_eq!(resolve_initial(absolute.to_str().unwrap(), Path::new("/")), Some((absolute, true)));
+        // New files: markdown only, in a folder that exists.
+        assert_eq!(resolve_initial("new.md", &dir), Some((dir.join("new.md"), false)));
+        assert_eq!(resolve_initial("new.txt", &dir), None);
+        assert_eq!(resolve_initial("missing/new.md", &dir), None);
+        assert_eq!(resolve_initial(".", &dir), None);
+
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]
